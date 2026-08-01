@@ -1,64 +1,91 @@
 # Middleware Infrastructure
 
-这是一个基于 Docker Compose 构建的本地开发环境基础设施项目。它集成了常用的中间件服务，旨在为开发者提供一个快速、统一且易于管理的后端开发支撑环境。
+这是一个基于 Docker Compose 构建的本地开发环境基础设施项目，集成了常用的中间件服务，为后端开发提供快速、统一、易管理的支撑环境。所有服务共享同一个 bridge 网络 `dev-net`，容器间可通过服务名互相访问。
 
 ## 🚀 包含的服务
 
-该项目通过 [docker-compose.yml](file:///Users/hingfaattam/workspace/trae_workspace/middleware/docker-compose.yml) 编排了以下服务：
-
-| 服务名称 | 镜像版本 | 外部端口 | 说明 |
-| :--- | :--- | :--- | :--- |
-| **MySQL** | `mysql:8.0` | `3306` | 关系型数据库，包含自定义配置和初始化脚本 |
-| **Redis** | `redis:7` | `6379` | 高性能缓存/持久化数据库，已开启 AOF |
-| **MongoDB** | `mongo:7.0.32` | `27017` | NoSQL 文档型数据库 |
-| **Nacos** | `nacos/nacos-server:v3.2.0` | `8848` | 服务注册与配置中心（单机模式） |
-| **Elasticsearch** | `elasticsearch:7.17.0` | `9200` | 分布式搜索引擎 |
-| **Kibana** | `kibana:7.17.0` | `5601` | ES 可视化分析平台 |
-| **Kafka** | `apache/kafka:3.7.0` | `9092` | 分布式消息队列 |
-| **RabbitMQ** | `rabbitmq:4-management` | `5672` / `15672` | 消息中间件（AMQP / Web 管理界面） |
-| **Zookeeper** | `zookeeper:3.7.0` | `2181` | 分布式协调服务 |
+| 服务名称 | 镜像版本 | 容器名 | 外部端口 | 说明 |
+| :--- | :--- | :--- | :--- | :--- |
+| **MySQL** | `mysql:8.0` | `mysql8` | `3306` | 关系型数据库，含自定义配置 |
+| **Redis** | `redis:7` | `redis7` | `6379` | 高性能缓存，已开启 AOF，限制 512MB |
+| **MongoDB** | `mongo:7.0.32` | `mongo7` | `27017` | NoSQL 文档型数据库，强制认证 |
+| **Nacos** | `nacos/nacos-server:v3.2.0` | `nacos` | `8848` / `8080` | 服务注册与配置中心（单机模式） |
+| **Elasticsearch** | `elasticsearch:7.17.0` | `elasticsearch` | `9200` / `9300` | 分布式搜索引擎（单节点） |
+| **Kibana** | `kibana:7.17.0` | `kibana` | `5601` | ES 可视化分析平台 |
+| **Kafka** | `apache/kafka:3.7.0` | `kafka` | `9092` | 分布式消息队列（KRaft 模式） |
+| **RabbitMQ** | `rabbitmq:4-management` | `rabbitmq4` | `5672` / `15672` | 消息中间件（AMQP / Web 管理界面） |
+| **Zookeeper** | `zookeeper:3.7.0` | `zookeeper` | `2181` | 分布式协调服务 |
+| **RustFS** | `rustfs/rustfs:1.0.0-beta.12` | `rustfs` | `9000` / `9001` | S3 兼容对象存储（含 Web 控制台） |
 
 ## 📂 项目结构
 
 ```text
 .
+├── docker-compose.yml       # Docker 编排定义文件
 ├── mysql/
-│   ├── conf.d/          # MySQL 自定义配置文件 (my.cnf)
-│   └── init/            # MySQL 自动初始化脚本 (init.sql)
+│   └── conf.d/              # MySQL 自定义配置文件 (my.cnf)
 ├── redis/
-│   └── redis.conf       # Redis 自定义配置文件
-├── data/                # 自动创建的服务数据持久化目录 (已忽略 git)
-└── docker-compose.yml   # Docker 编排定义文件
+│   └── redis.conf           # Redis 自定义配置文件
+├── mongo/                   # MongoDB 自定义配置（当前为空）
+├── nacos/                   # Nacos 自定义配置（当前为空）
+├── data/                    # 服务数据持久化目录 (已 gitignore)
+└── .env                     # 环境变量文件（当前为空，未使用）
 ```
 
 ## 🛠 快速开始
 
 ### 1. 前置要求
+
 - 已安装 [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 - 已安装 [Docker Compose](https://docs.docker.com/compose/install/)
 
 ### 2. 启动所有服务
+
 在项目根目录下执行：
+
 ```bash
 docker-compose up -d
 ```
 
-### 3. 停止并删除容器
+### 3. 查看运行状态
+
+```bash
+docker-compose ps
+```
+
+### 4. 停止并删除容器
+
 ```bash
 docker-compose down
 ```
 
-### 4. 访问服务
-- **MySQL**: `localhost:3306` (用户: `root`, 密码: `12345678`)
-- **Redis**: `localhost:6379`
-- **MongoDB**: `localhost:27017` (用户: `root`, 密码: `12345678`)
-- **Nacos**: `http://localhost:8848/nacos`
-- **Elasticsearch**: `http://localhost:9200`
-- **Kibana**: `http://localhost:5601`
-- **RabbitMQ**: `http://localhost:15672` (用户: `admin`, 密码: `12345678`)
+### 5. 访问服务
+
+| 服务 | 地址 | 凭据 |
+| :--- | :--- | :--- |
+| **MySQL** | `localhost:3306` | 用户 `root`，密码 `12345678` |
+| **Redis** | `localhost:6379` | 密码 `12345678` |
+| **MongoDB** | `localhost:27017` | 用户 `root`，密码 `12345678` |
+| **Nacos** | `http://localhost:8848/nacos` | - |
+| **Elasticsearch** | `http://localhost:9200` | 已关闭安全认证 |
+| **Kibana** | `http://localhost:5601` | - |
+| **RabbitMQ** | `http://localhost:15672` | 用户 `admin`，密码 `12345678` |
+| **Kafka** | `localhost:9092` | - |
+| **Zookeeper** | `localhost:2181` | - |
+| **RustFS** | `http://localhost:9001`（Console）/ `localhost:9000`（S3） | AccessKey `rustfsadmin`，SecretKey `12345678` |
 
 ## 📝 配置说明
 
-- **MySQL**: 配置文件 [my.cnf](file:///Users/hingfaattam/Projects/Trae/middleware/mysql/conf.d/my.cnf) 已针对 Mac 开发环境进行了优化（如 `lower_case_table_names=1`）。
-- **Redis**: 配置文件 [redis.conf](file:///Users/hingfaattam/Projects/Trae/middleware/redis/redis.conf) 开启了 AOF 持久化，并限制最大内存为 512MB。
-- **持久化**: 所有服务的数据均映射到本地 `./data` 目录下，确保容器重启后数据不丢失。
+- **MySQL**: [my.cnf](mysql/conf.d/my.cnf) 针对 Mac 开发环境优化（`lower_case_table_names=1`），字符集 utf8mb4，时区 `+8:00`，开启慢查询日志（阈值 2s），`skip-name-resolve` 跳过域名解析。
+- **Redis**: [redis.conf](redis/redis.conf) 开启 AOF 持久化，限制最大内存 512MB，`allkeys-lru` 淘汰策略。`protected-mode no` 仅限本地开发，不适用于生产。
+- **MongoDB**: 以 `--auth` 强制开启认证。
+- **Nacos**: 单机模式（`MODE=standalone`），使用内嵌 derby 数据库。
+- **Elasticsearch**: 单节点（`discovery.type=single-node`），JVM 堆内存 512MB，关闭 xpack 安全认证。
+- **Kafka**: KRaft 模式（broker + controller 合并），无 Zookeeper 依赖。
+- **RustFS**: S3 兼容对象存储，单存储区，数据持久化到 `data/rustfs`。容器以非 root 用户（UID/GID `10001:10001`）运行，启动时由 `rustfs-permission` 辅助服务自动修正数据目录所有权。`RUSTFS_UNSAFE_BYPASS_DISK_CHECK=true` 仅限本地开发。
+- **持久化**: 所有服务数据映射到本地 `./data` 目录，容器重启或重建后数据不丢失。
+
+## ⚠️ 注意
+
+- 所有密码均为开发默认值（`12345678`），硬编码在 [docker-compose.yml](docker-compose.yml) 中，**严禁用于生产环境**。
+- `.env` 文件当前为空，docker-compose 未引用其中的变量。

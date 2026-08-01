@@ -147,6 +147,50 @@ services:
     networks:
       - dev-net
 
+  # rustfs (S3-compatible object storage)
+  # 先以 root 修正数据目录所有权（容器内 rustfs 用户 UID/GID 10001:10001）
+  rustfs-permission:
+    image: alpine:3
+    container_name: rustfs-permission
+    restart: "no"
+    volumes:
+      - ./data/rustfs:/data/rustfs0
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        addgroup -g 10001 rustfs
+        adduser -u 10001 -G rustfs -D -h /data rustfs
+        chown -R 10001:10001 /data/rustfs0
+        echo "rustfs data dir permission set"
+    networks:
+      - dev-net
+
+  rustfs:
+    image: rustfs/rustfs:1.0.0-beta.12
+    container_name: rustfs
+    restart: always
+    environment:
+      RUSTFS_VOLUMES: /data/rustfs0
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS: "*"
+      RUSTFS_ACCESS_KEY: rustfsadmin
+      RUSTFS_SECRET_KEY: "12345678"
+      RUSTFS_OBS_LOGGER_LEVEL: info
+      # 仅本地开发跳过磁盘空间检查，禁用于生产
+      RUSTFS_UNSAFE_BYPASS_DISK_CHECK: "true"
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # Console
+    volumes:
+      - ./data/rustfs:/data/rustfs0
+    depends_on:
+      rustfs-permission:
+        condition: service_completed_successfully
+    networks:
+      - dev-net
+
 networks:
   dev-net:
     driver: bridge

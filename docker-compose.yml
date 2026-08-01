@@ -1,0 +1,152 @@
+services:
+  # mysql
+  mysql:
+    image: mysql:8.0
+    container_name: mysql8
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: 12345678
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./data/mysql:/var/lib/mysql
+      - ./mysql/conf.d:/etc/mysql/conf.d
+    networks:
+      - dev-net
+
+  # redis
+  redis:
+    image: redis:7
+    container_name: redis7
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./data/redis:/data
+      - ./redis/redis.conf:/etc/redis/redis.conf
+    command: redis-server /etc/redis/redis.conf
+    networks:
+      - dev-net
+
+  # mongo
+  mongo:
+    image: mongo:7.0.32
+    container_name: mongo7
+    restart: always
+    command: ["--auth"] # 强制开启认证
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: 12345678
+    ports:
+      - "27017:27017"
+    volumes:
+      - ./data/mongo:/data/db
+    networks:
+      - dev-net
+
+  # nacos
+  nacos:
+    image: nacos/nacos-server:v3.2.0
+    container_name: nacos
+    restart: always
+    environment:
+      - MODE=standalone
+      - NACOS_AUTH_TOKEN=yluxMttBvwfZ72XC3qu36NSDpDjYQ+fdHpoAUl77ruY=
+      - NACOS_AUTH_IDENTITY_KEY=serverIdentity
+      - NACOS_AUTH_IDENTITY_VALUE=serverIdentity
+    ports:
+      - "8848:8848"
+      - "8080:8080"
+    volumes:
+      - ./data/nacos:/home/nacos/data
+    networks:
+      - dev-net
+
+  # elasticsearch
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:7.17.0
+    container_name: elasticsearch
+    restart: always
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - xpack.security.enabled=false
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    volumes:
+      - ./data/elasticsearch:/usr/share/elasticsearch/data
+    networks:
+      - dev-net
+
+  # kibana
+  kibana:
+    image: docker.elastic.co/kibana/kibana:7.17.0
+    container_name: kibana
+    restart: always
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
+    networks:
+      - dev-net
+
+  kafka:
+    image: apache/kafka:3.7.0
+    container_name: kafka
+    restart: always
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    ports:
+      - "9092:9092"
+    volumes:
+      - ./data/kafka:/data
+    networks:
+      - dev-net
+
+  # rabbitmq
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: rabbitmq4
+    restart: always
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: 12345678
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # Management UI
+    volumes:
+      - ./data/rabbitmq:/var/lib/rabbitmq
+    networks:
+      - dev-net
+
+  # zookeeper
+  zookeeper:
+    image: zookeeper:3.7.0
+    container_name: zookeeper
+    restart: always
+    environment:
+      ALLOW_ANONYMOUS_LOGIN: "true"
+    ports:
+      - "2181:2181"
+    volumes:
+      - ./data/zookeeper:/data
+    networks:
+      - dev-net
+
+networks:
+  dev-net:
+    driver: bridge

@@ -10,6 +10,7 @@
 | **Redis** | `redis:7` | `redis7` | `6379` | 高性能缓存，已开启 AOF，限制 512MB |
 | **MongoDB** | `mongo:7.0.32` | `mongo7` | `27017` | NoSQL 文档型数据库，强制认证 |
 | **Nacos** | `nacos/nacos-server:v3.2.0` | `nacos` | `8848` / `8080` | 服务注册与配置中心（单机模式） |
+| **Sentinel** | `bladex/sentinel-dashboard:latest` | `sentinel` | `8858` | 流量控制与熔断降级仪表盘 |
 | **Elasticsearch** | `elasticsearch:7.17.0` | `elasticsearch` | `9200` / `9300` | 分布式搜索引擎（单节点） |
 | **Kibana** | `kibana:7.17.0` | `kibana` | `5601` | ES 可视化分析平台 |
 | **Kafka** | `apache/kafka:3.7.0` | `kafka` | `9092` | 分布式消息队列（KRaft 模式） |
@@ -67,6 +68,7 @@ docker-compose down
 | **Redis** | `localhost:6379` | 密码 `12345678` |
 | **MongoDB** | `localhost:27017` | 用户 `root`，密码 `12345678` |
 | **Nacos** | `http://localhost:8848/nacos` | - |
+| **Sentinel** | `http://localhost:8858` | 用户 `sentinel`，密码 `sentinel` |
 | **Elasticsearch** | `http://localhost:9200` | 已关闭安全认证 |
 | **Kibana** | `http://localhost:5601` | - |
 | **RabbitMQ** | `http://localhost:15672` | 用户 `admin`，密码 `12345678` |
@@ -80,6 +82,7 @@ docker-compose down
 - **Redis**: [redis.conf](redis/redis.conf) 开启 AOF 持久化，限制最大内存 512MB，`allkeys-lru` 淘汰策略。`protected-mode no` 仅限本地开发，不适用于生产。
 - **MongoDB**: 以 `--auth` 强制开启认证。
 - **Nacos**: 单机模式（`MODE=standalone`），使用内嵌 derby 数据库。
+- **Sentinel**: 基于社区镜像 `bladex/sentinel-dashboard`（Sentinel 1.8.6），流量控制与熔断规则通过 Nacos 持久化（`SENTINEL_GROUP`），默认账密 `sentinel/sentinel`。
 - **Elasticsearch**: 单节点（`discovery.type=single-node`），JVM 堆内存 512MB，关闭 xpack 安全认证。
 - **Kafka**: KRaft 模式（broker + controller 合并），无 Zookeeper 依赖。
 - **RustFS**: S3 兼容对象存储，单存储区，数据持久化到 `data/rustfs`。容器以非 root 用户（UID/GID `10001:10001`）运行，启动时由 `rustfs-permission` 辅助服务自动修正数据目录所有权。`RUSTFS_UNSAFE_BYPASS_DISK_CHECK=true` 仅限本地开发。

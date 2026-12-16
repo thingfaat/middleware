@@ -1,9 +1,31 @@
 services:
+  # postgres
+  postgres:
+    image: postgres:18
+    container_name: postgres18
+    restart: "no"
+    environment:
+      # 使用内置库，避免镜像按用户名创建 root 库
+      POSTGRES_DB: postgres
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: "12345678"
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "root", "-d", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - dev-net
+
   # mysql
   mysql:
     image: mysql:8.0
     container_name: mysql8
-    restart: always
+    restart: "no"
     environment:
       MYSQL_ROOT_PASSWORD: 12345678
     ports:
@@ -18,7 +40,7 @@ services:
   redis:
     image: redis:7
     container_name: redis7
-    restart: always
+    restart: "no"
     ports:
       - "6379:6379"
     volumes:
@@ -32,7 +54,7 @@ services:
   mongo:
     image: mongo:7.0.32
     container_name: mongo7
-    restart: always
+    restart: "no"
     command: ["--auth"] # 强制开启认证
     environment:
       MONGO_INITDB_ROOT_USERNAME: root
@@ -48,7 +70,7 @@ services:
   nacos:
     image: nacos/nacos-server:v3.2.0
     container_name: nacos
-    restart: always
+    restart: "no"
     environment:
       - MODE=standalone
       - NACOS_AUTH_TOKEN=yluxMttBvwfZ72XC3qu36NSDpDjYQ+fdHpoAUl77ruY=
@@ -67,7 +89,7 @@ services:
   sentinel:
     image: bladex/sentinel-dashboard:latest
     container_name: sentinel
-    restart: always
+    restart: "no"
     environment:
       - NACOS_SERVER_ADDR=nacos:8848
       - NACOS_NAMESPACE=
@@ -87,7 +109,7 @@ services:
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:7.17.0
     container_name: elasticsearch
-    restart: always
+    restart: "no"
     environment:
       - discovery.type=single-node
       - ES_JAVA_OPTS=-Xms512m -Xmx512m
@@ -108,7 +130,7 @@ services:
   kibana:
     image: docker.elastic.co/kibana/kibana:7.17.0
     container_name: kibana
-    restart: always
+    restart: "no"
     environment:
       ELASTICSEARCH_HOSTS: http://elasticsearch:9200
     ports:
@@ -121,7 +143,7 @@ services:
   kafka:
     image: apache/kafka:3.7.0
     container_name: kafka
-    restart: always
+    restart: "no"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -142,7 +164,7 @@ services:
   rabbitmq:
     image: rabbitmq:4-management
     container_name: rabbitmq4
-    restart: always
+    restart: "no"
     environment:
       RABBITMQ_DEFAULT_USER: admin
       RABBITMQ_DEFAULT_PASS: 12345678
@@ -158,7 +180,7 @@ services:
   zookeeper:
     image: zookeeper:3.7.0
     container_name: zookeeper
-    restart: always
+    restart: "no"
     environment:
       ALLOW_ANONYMOUS_LOGIN: "true"
     ports:
@@ -189,7 +211,7 @@ services:
   rustfs:
     image: rustfs/rustfs:1.0.0-beta.12
     container_name: rustfs
-    restart: always
+    restart: "no"
     environment:
       RUSTFS_VOLUMES: /data/rustfs0
       RUSTFS_ADDRESS: 0.0.0.0:9000

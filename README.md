@@ -6,6 +6,7 @@
 
 | 服务名称 | 镜像版本 | 容器名 | 外部端口 | 说明 |
 | :--- | :--- | :--- | :--- | :--- |
+| **PostgreSQL** | `postgres:18` | `postgres18` | `127.0.0.1:5432` | 通用关系型数据库 |
 | **MySQL** | `mysql:8.0` | `mysql8` | `3306` | 关系型数据库，含自定义配置 |
 | **Redis** | `redis:7` | `redis7` | `6379` | 高性能缓存，已开启 AOF，限制 512MB |
 | **MongoDB** | `mongo:7.0.32` | `mongo7` | `27017` | NoSQL 文档型数据库，强制认证 |
@@ -30,7 +31,7 @@
 ├── mongo/                   # MongoDB 自定义配置（当前为空）
 ├── nacos/                   # Nacos 自定义配置（当前为空）
 ├── data/                    # 服务数据持久化目录 (已 gitignore)
-└── .env                     # 环境变量文件（当前为空，未使用）
+└── .env                     # 本地环境变量（已 gitignore）
 ```
 
 ## 🛠 快速开始
@@ -40,30 +41,43 @@
 - 已安装 [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 - 已安装 [Docker Compose](https://docs.docker.com/compose/install/)
 
-### 2. 启动所有服务
+### 2. 按需启动
 
-在项目根目录下执行：
+所有服务使用 `restart: "no"`。Docker 重启或容器异常退出后需手动启动。以下命令在本目录运行。
 
 ```bash
-docker-compose up -d
+docker compose up -d postgres    # 只启动 PostgreSQL
+docker compose ps postgres
+docker compose stop postgres
+```
+
+首次初始化使用内置的 `postgres` 数据库，不额外创建业务库或同名的 `root` 库。已有数据目录会保留原有数据库和账号，重建容器不会重置凭据。
+
+- 本机 JDBC 地址为 `jdbc:postgresql://127.0.0.1:5432/postgres`，同网络容器使用 `postgres:5432`。
+- PostgreSQL 18 将数据保存在 `./data/postgres` 下，挂载到 `/var/lib/postgresql`。
+- 其他服务也可按名称启动，如 `docker compose up -d redis`。不指定服务会启动所有服务，包括 PostgreSQL。
+
+```bash
+docker compose up -d  # 启动全部默认服务
 ```
 
 ### 3. 查看运行状态
 
 ```bash
-docker-compose ps
+docker compose ps -a
 ```
 
-### 4. 停止并删除容器
+### 4. 停止并删除所有容器（包括 PostgreSQL）
 
 ```bash
-docker-compose down
+docker compose down
 ```
 
 ### 5. 访问服务
 
 | 服务 | 地址 | 凭据 |
 | :--- | :--- | :--- |
+| **PostgreSQL** | `127.0.0.1:5432` | 用户 `root`，密码 `12345678`（首次初始化） |
 | **MySQL** | `localhost:3306` | 用户 `root`，密码 `12345678` |
 | **Redis** | `localhost:6379` | 密码 `12345678` |
 | **MongoDB** | `localhost:27017` | 用户 `root`，密码 `12345678` |
@@ -90,5 +104,4 @@ docker-compose down
 
 ## ⚠️ 注意
 
-- 所有密码均为开发默认值（`12345678`），硬编码在 [docker-compose.yml](docker-compose.yml) 中，**严禁用于生产环境**。
-- `.env` 文件当前为空，docker-compose 未引用其中的变量。
+- 本项目仅供本机开发，部分服务使用固定开发密码，严禁用于生产环境。
